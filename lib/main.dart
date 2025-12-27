@@ -279,6 +279,28 @@ class _CockpitScreenState extends ConsumerState<CockpitScreen> {
                           settings.copyWith(teasingLevel: value);
                     },
                   ),
+                  const SizedBox(height: 16),
+                  const Text('Language Intensity', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  _SegmentedControl(
+                    options: const ['Clean', 'Suggestive'],
+                    selected: settings.languageIntensity,
+                    onSelected: (value) {
+                      ref.read(settingsProvider.notifier).state =
+                          settings.copyWith(languageIntensity: value);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Emoji Usage', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  _SegmentedControl(
+                    options: const ['None', 'Light', 'Expressive'],
+                    selected: settings.emojiUsage,
+                    onSelected: (value) {
+                      ref.read(settingsProvider.notifier).state =
+                          settings.copyWith(emojiUsage: value);
+                    },
+                  ),
                   const SizedBox(height: 18),
                   const Text(
                     'Wingman never stores your data.',

@@ -33,6 +33,12 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Node backend
+/backend/node_modules/
+/backend/.env
+/backend/package-lock.json
+/backend/npm-debug.log*
+
 # Symbolication related
 app.*.symbols
 

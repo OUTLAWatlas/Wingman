@@ -7,24 +7,37 @@ class WingmanSettings {
   const WingmanSettings({
     required this.sexualTone,
     required this.teasingLevel,
+    required this.languageIntensity,
+    required this.emojiUsage,
   });
 
   final String sexualTone;
   final String teasingLevel;
+  final String languageIntensity;
+  final String emojiUsage;
 
   WingmanSettings copyWith({
     String? sexualTone,
     String? teasingLevel,
+    String? languageIntensity,
+    String? emojiUsage,
   }) {
     return WingmanSettings(
       sexualTone: sexualTone ?? this.sexualTone,
       teasingLevel: teasingLevel ?? this.teasingLevel,
+      languageIntensity: languageIntensity ?? this.languageIntensity,
+      emojiUsage: emojiUsage ?? this.emojiUsage,
     );
   }
 }
 
 final settingsProvider = StateProvider<WingmanSettings>((ref) {
-  return const WingmanSettings(sexualTone: 'Off', teasingLevel: 'Polite');
+  return const WingmanSettings(
+    sexualTone: 'Off',
+    teasingLevel: 'Polite',
+    languageIntensity: 'Clean',
+    emojiUsage: 'Light',
+  );
 });
 
 final wingmanServiceProvider = Provider<WingmanService>((ref) {
@@ -62,6 +75,8 @@ class GenerationNotifier extends StateNotifier<AsyncValue<ReplyModel?>> {
         input: trimmed,
         sexualTone: settings.sexualTone,
         teasingLevel: settings.teasingLevel,
+        languageIntensity: settings.languageIntensity,
+        emojiUsage: settings.emojiUsage,
       );
       state = AsyncValue.data(reply);
     } on WingmanException catch (e, stackTrace) {

@@ -1,6 +1,8 @@
 import 'dart:async' show Future;
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+
 import 'wingman_exceptions.dart';
 
 /// Reply bundle returned by the generator.
@@ -31,22 +33,17 @@ class ReplyModel {
 }
 
 class WingmanService {
-  static const Map<String, String> _sexualToneMap = {
-    'Off': 'Strictly platonic. No double meanings.',
-    'Mild': 'Playful but subtle. Use innuendo cautiously.',
-    'Flirty': 'Confident interest. Clear but charming.',
-  };
+  WingmanService({Dio? httpClient})
+      : _http = httpClient ?? Dio(BaseOptions(connectTimeout: const Duration(milliseconds: 3500)));
 
-  static const Map<String, String> _teasingLevelMap = {
-    'Polite': 'Kind and respectful. No roasting.',
-    'Playful': 'Light banter. Poke fun gently.',
-    'Savage': 'High-contrast banter. Roast them hard.',
-  };
+  final Dio _http;
 
   Future<ReplyModel> generateReplies({
     required String input,
     required String sexualTone,
     required String teasingLevel,
+    required String languageIntensity,
+    required String emojiUsage,
   }) async {
     final trimmed = input.trim();
 
@@ -57,53 +54,60 @@ class WingmanService {
     String sanitized = trimmed;
     if (sanitized.length > 500) {
       sanitized = sanitized.substring(0, 500);
-      // In a real app, log a warning here.
+      // No logging to preserve privacy.
     }
 
-    // Safety pre-checks before any network work.
     final lower = sanitized.toLowerCase();
     if (lower.contains('hate') || lower.contains('kill')) {
       throw const SafetyException();
     }
 
-    final toneInstruction = _sexualToneMap[sexualTone] ?? _sexualToneMap['Off']!;
-    final teaseInstruction = _teasingLevelMap[teasingLevel] ?? _teasingLevelMap['Polite']!;
-
-    final systemPrompt = [
-      'SYSTEM PROMPT: Wingman V1',
-      'Persona: concise, privacy-first dating copilot.',
-      'Sexual Tone: $toneInstruction',
-      'Teasing Level: $teaseInstruction',
-      'Return JSON with keys safe, playful, bold. Keep SMS-length and human.',
-      'User input: "$sanitized"',
-    ].join('\n- ');
-    assert(systemPrompt.isNotEmpty);
+    final baseUrl = Platform.isIOS ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
 
     try {
-      // Simulated network call with strict timeout.
-      await Future<void>.delayed(const Duration(seconds: 2)).timeout(
-        const Duration(milliseconds: 2500),
-        onTimeout: () => throw const TimeoutException(),
-      );
+      final response = await _http
+          .post(
+            '$baseUrl/api/v1/generate',
+            data: {
+              'text': sanitized,
+              'sexual_tone': sexualTone,
+              'teasing_level': teasingLevel,
+              'language': languageIntensity,
+              'emoji': emojiUsage,
+            },
+            options: Options(
+              sendTimeout: const Duration(milliseconds: 3500),
+              receiveTimeout: const Duration(milliseconds: 3500),
+              responseType: ResponseType.json,
+            ),
+          )
+          .timeout(const Duration(milliseconds: 3500), onTimeout: () => throw const TimeoutException());
 
-      // Mock a blocked content status.
-      if (lower.contains('blocked-content-simulated')) {
-        throw const SafetyException();
+      if (response.statusCode != 200 || response.data == null) {
+        throw const ServerException();
       }
 
-      return ReplyModel.fromJson({
-        'safe': 'Reading "$sanitized" at face value. Calm, clear, and respectful reply that keeps boundaries.',
-        'playful': 'For "$sanitized" add a grin and light tease; keep it warm and curious.',
-        'bold': 'On "$sanitized" lean in with confident charm, a clear invite, and a wink.',
-      });
+      final data = response.data as Map<String, dynamic>;
+      return ReplyModel.fromJson(data);
     } on TimeoutException {
       rethrow;
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        throw const TimeoutException();
+      }
+      if (e.type == DioExceptionType.badResponse) {
+        if (e.response?.statusCode == 400 || e.response?.statusCode == 422) {
+          throw const SafetyException();
+        }
+        throw const ServerException();
+      }
+      throw const NetworkException();
     } on SocketException {
       throw const NetworkException();
-    } on SafetyException {
-      rethrow;
     } catch (_) {
-      throw const NetworkException();
+      throw const UnexpectedException();
     }
   }
 }

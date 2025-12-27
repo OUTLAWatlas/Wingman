@@ -26,3 +26,7 @@ class InputTooShortException extends WingmanException {
 class UnexpectedException extends WingmanException {
   const UnexpectedException() : super('Unexpected error occurred.');
 }
+
+class ServerException extends WingmanException {
+  const ServerException([super.message = 'Server error. Try again.']);
+}
